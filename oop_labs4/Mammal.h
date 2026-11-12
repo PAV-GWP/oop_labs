@@ -1,24 +1,56 @@
-#pragma once
+/**
+ * @file Mammal.h
+ * @brief Заголовочный файл промежуточного абстрактного класса Mammal.
+ */
+
+#ifndef MAMMAL_H
+#define MAMMAL_H
 
 #include "Animal.h"
 
 /**
- * @brief Промежуточный класс млекопитающих (виртуальное наследование от Animal).
+ * @class Mammal
+ * @brief Промежуточный класс, описывающий млекопитающих.
+ * @details Использует виртуальное наследование от Animal (virtual public Animal)
+ * для предотвращения дублирования базового подобъекта при ромбовидном наследовании.
  */
 class Mammal : virtual public Animal {
 protected:
-    int gestationPeriod; ///< Период беременности в днях
-    bool nursing;        ///< Вскармливает ли детенышей молоком
+    int gestationPeriod; ///< Продолжительность беременности (в днях)
+    bool nursing;        ///< Признак вскармливания детёнышей молоком
 
 public:
-    Mammal(const char* name, int age, int gestationPeriod, bool nursing = true);
+    /**
+     * @brief Конструктор инициализации млекопитающего.
+     * @param name Кличка животного.
+     * @param age Возраст (в годах).
+     * @param gestationPeriod Срок вынашивания потомства (в днях).
+     * @param nursing Выкармливает ли молоком (true / false).
+     */
+    Mammal(const char* name, int age, int gestationPeriod, bool nursing);
+
+    /**
+     * @brief Конструктор копирования.
+     * @param other Копируемый объект Mammal.
+     */
     Mammal(const Mammal& other);
+
+    /**
+     * @brief Оператор присваивания.
+     * @param other Присваиваемый объект Mammal.
+     * @return Ссылка на текущий объект (*this).
+     */
     Mammal& operator=(const Mammal& other);
-    virtual ~Mammal();
 
+    /**
+     * @brief Переопределённый способ передвижения млекопитающих по суше.
+     */
     void move() const override;
-    void printInfo() const override;
 
-    int getGestationPeriod() const;
-    bool isNursing() const;
+    /**
+     * @brief Вывод информации об общих и специфических полях млекопитающего.
+     */
+    void printInfo() const override;
 };
+
+#endif // MAMMAL_H
