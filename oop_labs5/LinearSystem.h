@@ -68,4 +68,82 @@ public:
     friend void scaleEquation<T, N>(LinearSystem<T, N>& sys, size_t eqIndex, T factor);
 };
 
+//  ПОЛНАЯ СПЕЦИАЛИЗАЦИЯ КЛАССА ДЛЯ <double, 3> (МЕТОД КРАМЕРА)
+template <> // пустые скобки означают, что все параметры шаблона заданы жёстко
+class LinearSystem<double, 3> {
+private:
+    double A[3][3];
+    double B[3];
+
+    inline static int totalSystemsSolved = 0;
+
+    // развёрнутая формула определителя матрицы 3x3 (без циклов)
+    double det3(double a00, double a01, double a02,
+                double a10, double a11, double a12,
+                double a20, double a21, double a22) const {
+        return a00 * (a11 * a22 - a12 * a21)
+             - a01 * (a10 * a22 - a12 * a20)
+             + a02 * (a10 * a21 - a11 * a20);
+    }
+
+public:
+    LinearSystem() {
+        for (size_t i = 0; i < 3; ++i) {
+            B[i] = 0.0;
+            for (size_t j = 0; j < 3; ++j) {
+                A[i][j] = 0.0;
+            }
+        }
+    }
+
+    bool readFromStream(std::istream& in) {
+        for (size_t i = 0; i < 3; ++i) {
+            for (size_t j = 0; j < 3; ++j) {
+                if (!(in >> A[i][j])) return false;
+            }
+            if (!(in >> B[i])) return false;
+        }
+        return true;
+    }
+
+    // решение системы 3x3 по формулам Крамера
+    bool solveCramer(double x[3]) const {
+        // главный определитель системы
+        double det = det3(A[0][0], A[0][1], A[0][2],
+                          A[1][0], A[1][1], A[1][2],
+                          A[2][0], A[2][1], A[2][2]);
+
+        // если определитель близок к нулю, делить нельзя — единственного решения нет
+        if (std::abs(det) < 1e-9) {
+            return false;
+        }
+
+        // вспомогательные определители: по очереди заменяем 1-й, 2-й и 3-й столбцы на вектор B
+        double det1 = det3(B[0], A[0][1], A[0][2],
+                           B[1], A[1][1], A[1][2],
+                           B[2], A[2][1], A[2][2]);
+
+        double det2 = det3(A[0][0], B[0], A[0][2],
+                           A[1][0], B[1], A[1][2],
+                           A[2][0], B[2], A[2][2]);
+
+        double det3_val = det3(A[0][0], A[0][1], B[0],
+                               A[1][0], A[1][1], B[1],
+                               A[2][0], A[2][1], B[2]);
+
+        x[0] = det1 / det;
+        x[1] = det2 / det;
+        x[2] = det3_val / det;
+        return true;
+    }
+
+    static int getTotalSystemsSolved() {
+        return totalSystemsSolved;
+    }
+
+    friend void printSystem<double, 3>(const LinearSystem<double, 3>& sys);
+    friend void solve<double, 3>(const LinearSystem<double, 3>& sys);
+    friend void scaleEquation<double, 3>(LinearSystem<double, 3>& sys, size_t eqIndex, double factor);
+};
+
 #endif
