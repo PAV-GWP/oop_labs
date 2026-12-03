@@ -1,3 +1,11 @@
+/**
+ * @file LinearSystem.h
+ * @brief Шаблонный класс и функции для решения систем линейных алгебраических уравнений (СЛАУ).
+ * @details Содержит общий шаблон LinearSystem<T, N> (метод Гаусса),
+ *          полную специализацию LinearSystem<double, 3> (метод Крамера),
+ *          дружественную функцию масштабирования уравнения и глобальные шаблонные функции.
+ */
+
 #ifndef LINEAR_SYSTEM_H
 #define LINEAR_SYSTEM_H
 
@@ -8,7 +16,7 @@
 #include <type_traits>
 
 // Предварительные объявления класса и глобальных шаблонных функций
-// T - тип данных N -(рамер) конкретное целое не минусовое число
+// T - тип данных, N - (размер) конкретное целое не минусовое число
 template <typename T, size_t N>
 class LinearSystem;
 
@@ -21,22 +29,28 @@ void solve(const LinearSystem<T, N>& sys);
 template <typename T, size_t N>
 void scaleEquation(LinearSystem<T, N>& sys, size_t eqIndex, T factor);
 
-// основной шаблонный класс LinearSystem<T, N>
+/**
+ * @class LinearSystem
+ * @brief Шаблонный класс, инкапсулирующий матрицу коэффициентов и вектор свободных членов СЛАУ.
+ * @tparam T Тип элементов матрицы и вектора (разрешены только типы с плавающей точкой).
+ * @tparam N Нетиповой параметр — размерность системы (количество уравнений и неизвестных).
+ */
 template <typename T, size_t N>
 class LinearSystem {
     // Ограничение типов: разрешены только числа с плавающей точкой (float, double, long double)
     static_assert(std::is_floating_point_v<T>, "Only floating point types are allowed for LinearSystem");
 
 private:
-    T A[N][N]; // Матрица коэффициентов (размер задаётся нетиповым параметром N)
-    T B[N];    // Вектор свободных членов
+    T A[N][N]; ///< Матрица коэффициентов размером N x N (создаётся на стеке/внутри объекта).
+    T B[N];    ///< Вектор свободных членов размером N.
 
-    // Статический член-данных для подсчёта решённых систем данного типа
-    inline static int totalSystemsSolved = 0;
+    inline static int totalSystemsSolved = 0; ///< Статический счётчик решённых систем данного типа.
 
 public:
-// конструктор, запускается при создании объекта и заполняем
-// матрицу А и В векторами
+    /**
+     * @brief Конструктор по умолчанию.
+     * @details Инициализирует матрицу A и вектор B нулями, чтобы избежать мусорных значений.
+     */
     LinearSystem() {
         for (size_t i = 0; i < N; ++i) {
             B[i] = 0;
@@ -46,7 +60,11 @@ public:
         }
     }
 
-    // считывает одну систему из файлового потока (сначала строку матрицы A, затем B)
+    /**
+     * @brief Считывает коэффициенты матрицы A и вектора B из входного потока.
+     * @param in Входной поток (например, файловый поток std::ifstream).
+     * @return true, если система успешно считана; false при ошибке чтения или нехватке данных.
+     */
     bool readFromStream(std::istream& in) {
         for (size_t i = 0; i < N; ++i) {
             for (size_t j = 0; j < N; ++j) {
@@ -57,7 +75,10 @@ public:
         return true;
     }
 
-    // статический геттер для получения общего числа решённых систем
+    /**
+     * @brief Возвращает общее количество решённых систем данного инстанцирования шаблона.
+     * @return Количество решённых СЛАУ.
+     */
     static int getTotalSystemsSolved() {
         return totalSystemsSolved;
     }
@@ -68,16 +89,32 @@ public:
     friend void scaleEquation<T, N>(LinearSystem<T, N>& sys, size_t eqIndex, T factor);
 };
 
-//  ПОЛНАЯ СПЕЦИАЛИЗАЦИЯ КЛАССА ДЛЯ <double, 3> (МЕТОД КРАМЕРА)
-template <> // пустые скобки означают, что все параметры шаблона заданы жёстко
+/**
+ * @brief Полная специализация шаблонного класса LinearSystem для типа double и размерности 3x3.
+ * @details Оптимизирована для систем 3x3: вместо общего метода Гаусса используется
+ *          прямой расчёт корней по развёрнутым формулам метода Крамера.
+ */
+template <>
 class LinearSystem<double, 3> {
 private:
-    double A[3][3];
-    double B[3];
+    double A[3][3]; ///< Матрица коэффициентов 3x3.
+    double B[3];    ///< Вектор свободных членов из 3 элементов.
 
-    inline static int totalSystemsSolved = 0;
+    inline static int totalSystemsSolved = 0; ///< Счётчик решённых систем типа <double, 3>.
 
-    // развёрнутая формула определителя матрицы 3x3 (без циклов)
+    /**
+     * @brief Вычисляет определитель матрицы 3x3 по развёрнутой формуле.
+     * @param a00 Элемент (0, 0).
+     * @param a01 Элемент (0, 1).
+     * @param a02 Элемент (0, 2).
+     * @param a10 Элемент (1, 0).
+     * @param a11 Элемент (1, 1).
+     * @param a12 Элемент (1, 2).
+     * @param a20 Элемент (2, 0).
+     * @param a21 Элемент (2, 1).
+     * @param a22 Элемент (2, 2).
+     * @return Значение определителя третьего порядка.
+     */
     double det3(double a00, double a01, double a02,
                 double a10, double a11, double a12,
                 double a20, double a21, double a22) const {
@@ -87,6 +124,9 @@ private:
     }
 
 public:
+    /**
+     * @brief Конструктор по умолчанию для специализированной системы 3x3.
+     */
     LinearSystem() {
         for (size_t i = 0; i < 3; ++i) {
             B[i] = 0.0;
@@ -96,6 +136,11 @@ public:
         }
     }
 
+    /**
+     * @brief Считывает систему размерности 3x3 из входного потока.
+     * @param in Входной поток данных.
+     * @return true при успешном чтении, иначе false.
+     */
     bool readFromStream(std::istream& in) {
         for (size_t i = 0; i < 3; ++i) {
             for (size_t j = 0; j < 3; ++j) {
@@ -106,7 +151,11 @@ public:
         return true;
     }
 
-    // решение системы 3x3 по формулам Крамера
+    /**
+     * @brief Решает систему 3x3 методом Крамера.
+     * @param[out] x Массив из 3 элементов, в который записываются найденные корни x1, x2, x3.
+     * @return true, если главный определитель не равен нулю и корни найдены; иначе false.
+     */
     bool solveCramer(double x[3]) const {
         // главный определитель системы
         double det = det3(A[0][0], A[0][1], A[0][2],
@@ -137,6 +186,10 @@ public:
         return true;
     }
 
+    /**
+     * @brief Возвращает количество решённых систем специализации <double, 3>.
+     * @return Число решённых систем 3x3.
+     */
     static int getTotalSystemsSolved() {
         return totalSystemsSolved;
     }
@@ -146,7 +199,14 @@ public:
     friend void scaleEquation<double, 3>(LinearSystem<double, 3>& sys, size_t eqIndex, double factor);
 };
 
-//ДРУЖЕСТВЕННАЯ ФУНКЦИЯ (УМНОЖЕНИЕ УРАВНЕНИЯ НА ЧИСЛО)
+/**
+ * @brief Дружественная шаблонная функция для умножения выбранного уравнения системы на число.
+ * @tparam T Тип элементов системы.
+ * @tparam N Размерность системы.
+ * @param[in,out] sys Ссылка на изменяемый объект СЛАУ.
+ * @param eqIndex Индекс уравнения (строки), начиная с 0.
+ * @param factor Множитель, на который умножаются коэффициенты строки и свободный член.
+ */
 template <typename T, size_t N>
 void scaleEquation(LinearSystem<T, N>& sys, size_t eqIndex, T factor) {
     if (eqIndex >= N) return; // защита от выхода за границы массива
@@ -158,7 +218,12 @@ void scaleEquation(LinearSystem<T, N>& sys, size_t eqIndex, T factor) {
     sys.B[eqIndex] *= factor;
 }
 
-// ГЛОБАЛЬНАЯ ШАБЛОННАЯ ФУНКЦИЯ ВЫВОДА СИСТЕМЫ НА ЭКРАН
+/**
+ * @brief Глобальная шаблонная функция вывода СЛАУ в стандартный поток вывода.
+ * @tparam T Тип элементов системы.
+ * @tparam N Размерность системы.
+ * @param sys Константная ссылка на объект СЛАУ.
+ */
 template <typename T, size_t N>
 void printSystem(const LinearSystem<T, N>& sys) {
     for (size_t i = 0; i < N; ++i) {
@@ -170,7 +235,12 @@ void printSystem(const LinearSystem<T, N>& sys) {
     }
 }
 
-//ГЛОБАЛЬНАЯ ФУНКЦИЯ РЕШЕНИЯ — ОБЩИЙ СЛУЧАЙ (МЕТОД ГАУССА)
+/**
+ * @brief Глобальная шаблонная функция решения СЛАУ общим методом Гаусса.
+ * @tparam T Тип элементов системы.
+ * @tparam N Размерность системы.
+ * @param sys Константная ссылка на решаемую систему уравнений.
+ */
 template <typename T, size_t N>
 void solve(const LinearSystem<T, N>& sys) {
     // копируем систему во временные массивы, чтобы не испортить исходные данные в объекте
@@ -228,7 +298,11 @@ void solve(const LinearSystem<T, N>& sys) {
     }
 }
 
-// ЯВНАЯ СПЕЦИАЛИЗАЦИЯ ФУНКЦИИ solve ДЛЯ <double, 3>
+/**
+ * @brief Явная специализация глобальной функции solve для LinearSystem<double, 3>.
+ * @details Вызывает оптимизированный метод Крамера вместо общего метода Гаусса.
+ * @param sys Константная ссылка на систему размерности 3x3.
+ */
 template <>
 inline void solve(const LinearSystem<double, 3>& sys) {
     // для 3x3 вместо общего метода Гаусса вызываем быстрый метод Крамера
