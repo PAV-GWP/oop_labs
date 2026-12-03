@@ -146,4 +146,16 @@ public:
     friend void scaleEquation<double, 3>(LinearSystem<double, 3>& sys, size_t eqIndex, double factor);
 };
 
+//ДРУЖЕСТВЕННАЯ ФУНКЦИЯ (УМНОЖЕНИЕ УРАВНЕНИЯ НА ЧИСЛО)
+template <typename T, size_t N>
+void scaleEquation(LinearSystem<T, N>& sys, size_t eqIndex, T factor) {
+    if (eqIndex >= N) return; // защита от выхода за границы массива
+
+    // напрямую меняем закрытые поля A и B, так как функция объявлена friend
+    for (size_t j = 0; j < N; ++j) {
+        sys.A[eqIndex][j] *= factor;
+    }
+    sys.B[eqIndex] *= factor;
+}
+
 #endif
