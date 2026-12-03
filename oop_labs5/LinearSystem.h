@@ -158,4 +158,16 @@ void scaleEquation(LinearSystem<T, N>& sys, size_t eqIndex, T factor) {
     sys.B[eqIndex] *= factor;
 }
 
+// ГЛОБАЛЬНАЯ ШАБЛОННАЯ ФУНКЦИЯ ВЫВОДА СИСТЕМЫ НА ЭКРАН
+template <typename T, size_t N>
+void printSystem(const LinearSystem<T, N>& sys) {
+    for (size_t i = 0; i < N; ++i) {
+        for (size_t j = 0; j < N; ++j) {
+            std::cout << sys.A[i][j] << "*x" << (j + 1);
+            if (j + 1 < N) std::cout << " + ";
+        }
+        std::cout << " = " << sys.B[i] << '\n';
+    }
+}
+
 #endif
