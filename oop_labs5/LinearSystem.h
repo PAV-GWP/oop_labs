@@ -228,4 +228,20 @@ void solve(const LinearSystem<T, N>& sys) {
     }
 }
 
+// ЯВНАЯ СПЕЦИАЛИЗАЦИЯ ФУНКЦИИ solve ДЛЯ <double, 3>
+template <>
+inline void solve(const LinearSystem<double, 3>& sys) {
+    // для 3x3 вместо общего метода Гаусса вызываем быстрый метод Крамера
+    double x[3];
+    if (!sys.solveCramer(x)) {
+        std::cout << "Система 3x3 не имеет единственного решения (det = 0).\n";
+        return;
+    }
+
+    LinearSystem<double, 3>::totalSystemsSolved++;
+
+    std::cout << "Решение 3x3 (специализация, метод Крамера): "
+              << "x1 = " << x[0] << ", x2 = " << x[1] << ", x3 = " << x[2] << '\n';
+}
+
 #endif
