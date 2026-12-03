@@ -170,4 +170,62 @@ void printSystem(const LinearSystem<T, N>& sys) {
     }
 }
 
+//ГЛОБАЛЬНАЯ ФУНКЦИЯ РЕШЕНИЯ — ОБЩИЙ СЛУЧАЙ (МЕТОД ГАУССА)
+template <typename T, size_t N>
+void solve(const LinearSystem<T, N>& sys) {
+    // копируем систему во временные массивы, чтобы не испортить исходные данные в объекте
+    T a[N][N];
+    T b[N];
+    for (size_t i = 0; i < N; ++i) {
+        b[i] = sys.B[i];
+        for (size_t j = 0; j < N; ++j) {
+            a[i][j] = sys.A[i][j];
+        }
+    }
+
+    // прямой ход метода Гаусса: приводим матрицу к треугольному виду (нули под диагональю)
+    for (size_t k = 0; k < N; ++k) {
+        // если на диагонали оказался ноль, меняем текущую строку со строкой ниже
+        if (std::abs(a[k][k]) < static_cast<T>(1e-6)) {
+            for (size_t r = k + 1; r < N; ++r) {
+                if (std::abs(a[r][k]) >= static_cast<T>(1e-6)) {
+                    for (size_t c = 0; c < N; ++c) std::swap(a[k][c], a[r][c]);
+                    std::swap(b[k], b[r]);
+                    break;
+                }
+            }
+        }
+        if (std::abs(a[k][k]) < static_cast<T>(1e-6)) {
+            std::cout << "Система не имеет единственного решения.\n";
+            return;
+        }
+
+        // вычитаем текущую строку из всех нижних строк, чтобы обнулить элементы под a[k][k]
+        for (size_t i = k + 1; i < N; ++i) {
+            T factor = a[i][k] / a[k][k];
+            for (size_t j = k; j < N; ++j) {
+                a[i][j] -= factor * a[k][j];
+            }
+            b[i] -= factor * b[k];
+        }
+    }
+
+    // обратный ход: находим корни снизу вверх от последнего уравнения к первому
+    T x[N];
+    for (int i = static_cast<int>(N) - 1; i >= 0; --i) {
+        T sum = b[i];
+        for (size_t j = i + 1; j < N; ++j) {
+            sum -= a[i][j] * x[j];
+        }
+        x[i] = sum / a[i][i];
+    }
+
+    LinearSystem<T, N>::totalSystemsSolved++;
+
+    std::cout << "Решение (метод Гаусса): ";
+    for (size_t i = 0; i < N; ++i) {
+        std::cout << "x" << (i + 1) << " = " << x[i] << (i + 1 < N ? ", " : "\n");
+    }
+}
+
 #endif
