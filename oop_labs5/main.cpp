@@ -1,25 +1,33 @@
+/**
+ * @file main.cpp
+ * @brief Точка входа и демонстрация работы шаблонного класса LinearSystem.
+ * @details Считывает 10 систем уравнений из файла systems.txt, решает их с помощью
+ *          основного шаблона и полной специализации, проверяет дружественную функцию
+ *          scaleEquation и выводит статистику решённых систем.
+ */
+
 #include <iostream>
 #include <fstream>
 #include "LinearSystem.h"
 
+/**
+ * @brief Главная функция программы.
+ * @return 0 при успешном завершении работы; 1 при ошибке открытия или чтения файла systems.txt.
+ */
 int main() {
-    // Проверка ограничения типов (static_assert):
-    // Если раскомментировать строку ниже, программа не скомпилируется с ошибкой:
-    // "Only floating point types are allowed for LinearSystem"
+    // демонстрация static_assert: если раскомментировать, компилятор запретит тип int
     // LinearSystem<int, 2> invalidSystem;
 
+    // 1. Открываем файл и считываем 10 систем (5 штук 2x2 и 5 штук 3x3)
     std::ifstream file("systems.txt");
     if (!file.is_open()) {
         std::cerr << "Ошибка: не удалось открыть файл systems.txt\n";
         return 1;
     }
 
-    // Массив из 5 систем 2x2 (используется общий шаблон LinearSystem<float, 2>)
-    LinearSystem<float, 2> systems2x2[5];
-    // Массив из 5 систем 3x3 (используется специализация LinearSystem<double, 3>)
-    LinearSystem<double, 3> systems3x3[5];
+    LinearSystem<float, 2> systems2x2[5];  // использует основной шаблон
+    LinearSystem<double, 3> systems3x3[5]; // использует полную специализацию
 
-    // Считываем 10 систем из файла (сначала 5 систем 2x2, затем 5 систем 3x3)
     for (int i = 0; i < 5; ++i) {
         if (!systems2x2[i].readFromStream(file)) {
             std::cerr << "Ошибка чтения системы 2x2 #" << (i + 1) << '\n';
@@ -34,6 +42,7 @@ int main() {
     }
     file.close();
 
+    // 2. Решаем 5 систем 2x2 (срабатывает общий шаблон solve — метод Гаусса)
     std::cout << "=== 1. РЕШЕНИЕ 5 СИСТЕМ 2x2 (ОБЩИЙ ШАБЛОН <float, 2>) ===\n";
     for (int i = 0; i < 5; ++i) {
         std::cout << "\nСистема #" << (i + 1) << ":\n";
@@ -41,6 +50,7 @@ int main() {
         solve(systems2x2[i]);
     }
 
+    // 3. Решаем 5 систем 3x3 (срабатывает специализация solve — метод Крамера)
     std::cout << "\n=== 2. РЕШЕНИЕ 5 СИСТЕМ 3x3 (СПЕЦИАЛИЗАЦИЯ <double, 3>) ===\n";
     for (int i = 0; i < 5; ++i) {
         std::cout << "\nСистема #" << (i + 6) << ":\n";
@@ -48,14 +58,18 @@ int main() {
         solve(systems3x3[i]);
     }
 
+    // 4. Проверяем дружественную функцию scaleEquation (умножаем первую строку на 2)
     std::cout << "\n=== 3. ПРОВЕРКА ДРУЖЕСТВЕННОЙ ФУНКЦИИ scaleEquation ===\n";
     std::cout << "Первая система 3x3 до умножения первой строки на 2:\n";
     printSystem(systems3x3[0]);
+
     scaleEquation(systems3x3[0], 0, 2.0);
+
     std::cout << "После scaleEquation(systems3x3[0], 0, 2.0):\n";
     printSystem(systems3x3[0]);
-    solve(systems3x3[0]); // Корни не должны измениться!
+    solve(systems3x3[0]); // корни должны остаться прежними
 
+    // 5. Выводим статистику через статические методы классов (будет 5 и 6)
     std::cout << "\n=== 4. СТАТИСТИКА (СТАТИЧЕСКИЕ ЧЛЕНЫ КЛАССОВ) ===\n";
     std::cout << "Всего решено систем <float, 2>: "
               << LinearSystem<float, 2>::getTotalSystemsSolved() << '\n';
